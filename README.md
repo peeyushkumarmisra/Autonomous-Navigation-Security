@@ -1,6 +1,6 @@
 # Autonomous Navigation Security
 
-An inspection robot that patrols a factory, checks every machine it reaches, and flags the ones whose sensor data or camera image has been tampered with. If its own wheels or gyro are being faked, it stops. In Gazebo it inspected 10 of 10 machines at 2% false alarms.
+An inspection robot that patrols a factory, checks every machine it reaches, and flags the ones whose sensor data or camera image has been tampered with. If its own wheels or gyro are being faked, it stops. It inspected all 10 machines on every Gazebo patrol, with 2% false alarms on held-out test data.
 
 Built by Piyush Mishra. Building robots? [Message me on LinkedIn](https://www.linkedin.com/in/pkm29).
 
