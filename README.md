@@ -1,75 +1,51 @@
 # Autonomous Navigation Security
 
-> **Status:** Finished, version 1.0.
+An inspection robot that patrols a factory, checks every machine it reaches, and flags the ones whose sensor data or camera image has been tampered with. If its own wheels or gyro are being faked, it stops.
 
-**Goal:** An inspection robot that patrols a factory, checks every machine it reaches, and notices
-when a machine's sensor data or camera image has been tampered with.
+![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-14452F) ![Nav2](https://img.shields.io/badge/Nav2-Gazebo_Harmonic-14452F) ![C++17](https://img.shields.io/badge/C%2B%2B-17-B5482A) ![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-B5482A) [![MIT licence](https://img.shields.io/badge/licence-MIT-E9C46A)](LICENSE)
 
 ![The robot visits ten machines in Gazebo and judges each one](media/project_c_patrol.gif)
 
-Green machines can be trusted, red ones can't. When someone fakes the robot's own sensors, it notices
-that too, and stops:
+*Green machines can be trusted. Red ones can't.*
 
-![The gyro is faked, the monitor notices, the robot stops](media/project_c_attack.gif)
+**[All results and films](docs/RESULTS.md)** · [Architecture](docs/ARCHITECTURE.md) · [Design decisions](docs/decisions)
 
 ## Results
 
-| Project | Question | Answer |
-|---|---|---|
-| **A. Inspect** | Can models that know only clean data catch tampering? | Strong attacks, yes: noise and looped camera feeds 100%, a machine posing as another 97%. Small stickers (40%) and frozen sensors (1 to 2%), no. |
-| **B. Navigate** | Which planner should drive: search, or reinforcement learning? | Search. It scores 98 to 100% of the best possible trip on every map. The learners drop to 20 to 76% on the big maps, and one blocked cell stops almost all of them. |
-| **C. Showcase** | Does it work on a moving robot? | In simulation, yes: 10 of 10 machines visited, 2% of honest machines accused, all four attacks on wheels and gyro caught after 5 to 15 seconds. |
+- **10 of 10 machines inspected** on every patrol in Gazebo, on maps up to 20x20 cells
+- **2% false alarms** on honest machines, down from 46% before the robot voted over a whole visit
+- **All four attacks on the robot itself caught** within 5 to 15 seconds, and the robot stops within a tenth of a second of the alarm
+- **100% of camera noise and looped feeds detected**, and 97% of cases where one machine poses as another
+- **Routes within 2% of the best possible trip** on every map
 
-**[All results, charts and films](docs/RESULTS.md)**
+![The gyro is faked, the monitor notices, the robot stops](media/project_c_attack.gif)
 
-### Project A: what the detectors see
+## The problem
+
+Inspection robots trust what they read. If someone alters a sensor value, loops a camera feed or passes one machine off as another, a normal classifier still gives a confident answer. Real attacks can't be collected in advance either, so the detector has to learn what normal looks like and flag everything else.
+
+## How it works
+
+| Part | What it does |
+|---|---|
+| **Inspect** | Detectors for sensor readings and camera images, trained on clean data only, then tested against logged, repeatable tampering |
+| **Navigate** | Six route planners compared on the same maps: search, tabular RL and deep RL |
+| **Patrol** | A C++ planner (A* and Held-Karp) sends a TurtleBot3 through Nav2, with AMCL for position and an EKF that fuses wheel speed and gyro |
+| **Monitor** | A C++ node compares the wheels and gyro with the commanded speed and raises the alarm when the difference stays |
 
 ![One honest visit and eleven faked ones, judged by the detectors](media/project_a_detectors.gif)
 
-### Project B: six planners on one map
+## Engineering decisions
+
+- **Search drives the robot.** Reinforcement learning dropped to 20 to 76% of the best trip on the big maps, and one blocked cell stopped almost all of the learners. Exact search needs no training and plans again after every stop. ([005](docs/decisions/005-search-drives-the-robot.md))
+- **Wheels for speed, gyro for turning.** Wheel slip put the heading off by up to 20 degrees per turn, and Nav2 gave up on machines it could have reached. Fusing each sensor for what it measures well keeps the position error at 5 to 7 cm on average. ([007](docs/decisions/007-wheels-for-speed-gyro-for-turning.md))
+- **One vote per visit.** Reacting to one odd picture or reading accused 46% of honest machines. Voting over 8 pictures and 10 readings cut that to 2%. ([008](docs/decisions/008-vote-over-a-visit.md))
+- **A simpler monitor.** I built an extended Kalman filter with laser input first. A moving average (EWMA) against the commanded speed does the same job with a third of the code, so it replaced the filter. ([009](docs/decisions/009-monitor-without-a-kalman-filter.md))
+- **Honest test splits.** Images are split by unit and by time, because a random split puts near copies of test pictures into the training data. It scored 99.8% where the true figure on new machines was 49.9%. ([001](docs/decisions/001-split-images-without-leaks.md))
 
 ![Six planners walk the same map at the same time](media/project_b_planners.gif)
 
-## Problem
-
-Inspection robots trust what they read. If someone alters a sensor value, loops a camera feed or
-passes one machine off as another, a normal classifier still gives a confident answer. Real attacks
-also can't be collected in advance, so a detector has to learn what normal looks like and flag
-everything else.
-
-## Approach
-
-- **A. Inspect:** train on clean data only, then attack the detectors with logged, repeatable
-  tampering and measure what they catch.
-- **B. Navigate:** compare search, tabular RL and deep RL on the same maps as they get harder.
-- **C. Showcase:** the best planner drives a TurtleBot in Gazebo, Project A checks each machine it
-  reaches, and a monitor watches the robot's own wheels and gyro.
-
-How the parts fit together, with diagrams: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
-
-The decisions that shaped the project, and what they cost:
-
-1. [Split images by unit and by time, never at random](docs/decisions/001-split-images-without-leaks.md)
-2. [Learn only from clean data](docs/decisions/002-learn-only-from-clean-data.md)
-3. [Two questions about a picture, two kinds of features](docs/decisions/003-two-questions-two-image-features.md)
-4. [C++ only where the whole loop lives in C++](docs/decisions/004-cpp-only-where-the-loop-lives.md)
-5. [Search drives the robot, not reinforcement learning](docs/decisions/005-search-drives-the-robot.md)
-6. [One map file for the planners, Nav2 and Gazebo](docs/decisions/006-one-map-file-for-everything.md)
-7. [Wheels for the speed, gyro for the turning](docs/decisions/007-wheels-for-speed-gyro-for-turning.md)
-8. [The robot votes over a whole visit](docs/decisions/008-vote-over-a-visit.md)
-9. [The sensor monitor has no Kalman filter](docs/decisions/009-monitor-without-a-kalman-filter.md)
-
-## Limits
-
-- Everything on the robot runs in simulation. The limits of the sensor monitor need new recordings on
-  a real one.
-- The machines in Gazebo are coloured boxes. Test data stands in for the robot's camera and sensors.
-- Frozen sensors, slow drifts on a machine and small stickers often get through.
-
-## Tech stack
-
-Ubuntu 24.04 (Docker) · ROS 2 Jazzy · Gazebo Harmonic · Nav2 · C++17 · Python 3.12 ·
-PyTorch (CUDA 12.6) · scikit-learn · OpenCV · Streamlit
+*Six planners on one map. The other four decision records are in [docs/decisions](docs/decisions).*
 
 ## How to run
 
@@ -118,16 +94,18 @@ python3 -m streamlit run dashboard/app.py    # results of A and B in a browser
 `python3 run_navigate.py --skip-deep` leaves out the neural planners and takes a few minutes. It
 replaces the earlier results.
 
-## The data
+## Scope
 
-Both the sensor table and the pictures come from a coursework dataset of my MSc in Robotics. Its
-"machines" are fantasy creatures: an orc stands in for a CNC machine, a halfling for a PLC.
-`core/schema.py` translates every name once, at the gate. So the data problems, the attacks and the
-results are real, and the factory is a story around them.
+- **Simulator:** the robot, the patrols and the attacks on it run in Gazebo Harmonic. The monitor's alarm limits come from there, so a physical robot needs its own clean recordings first.
+- **Stand-in data:** the machines in Gazebo are coloured boxes. Held-out test data takes the place of the robot's camera and machine sensors.
+- **What gets through:** small stickers (40% detected), frozen machine sensors (1 to 2%) and slow drifts on a machine. Faking the wheels and the speed commands together would also go unnoticed, and frozen wheels on a long straight took up to 48 s to detect.
+- **Dataset:** the sensor table and the pictures come from a coursework dataset of my MSc in Robotics. Its "machines" are fantasy creatures: an orc stands in for a CNC machine, a halfling for a PLC. `core/schema.py` translates every name once, where the data enters. The factory is a story around it. The data problems, the attacks and the results are real.
+- **Folder name:** inside the container, `dataset/` also appears as a read-only folder named `DATA`, which is the name the code looks for.
 
-Inside the container, `dataset/` also appears as a read-only folder named `DATA`, which is the name
-the code looks for.
+## Built with
 
-## License
+Ubuntu 24.04 (Docker) · ROS 2 Jazzy · Gazebo Harmonic · Nav2 · C++17 · Python 3.12 · PyTorch (CUDA 12.6) · scikit-learn · OpenCV · Streamlit
+
+## Licence
 
 [MIT](LICENSE) for the code. It doesn't cover the dataset.
