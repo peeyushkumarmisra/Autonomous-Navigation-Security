@@ -29,4 +29,4 @@
 
 # --- Project additions ---
 # notebooks count as documentation, so GitHub shows Python and C++ as the languages
-*.ipynb linguist-documentation
+*.ipynb linguist-documentation linguist-detectable=false
