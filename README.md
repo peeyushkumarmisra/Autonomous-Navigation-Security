@@ -1,6 +1,8 @@
 # Autonomous Navigation Security
 
-An inspection robot that patrols a factory, checks every machine it reaches, and flags the ones whose sensor data or camera image has been tampered with. If its own wheels or gyro are being faked, it stops.
+An inspection robot that patrols a factory, checks every machine it reaches, and flags the ones whose sensor data or camera image has been tampered with. If its own wheels or gyro are being faked, it stops. In Gazebo it inspected 10 of 10 machines at 2% false alarms.
+
+Built by Piyush Mishra. Building robots? [Message me on LinkedIn](https://www.linkedin.com/in/pkm29).
 
 ![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-14452F) ![Nav2](https://img.shields.io/badge/Nav2-Gazebo_Harmonic-14452F) ![C++17](https://img.shields.io/badge/C%2B%2B-17-B5482A) ![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-B5482A) [![MIT licence](https://img.shields.io/badge/licence-MIT-E9C46A)](LICENSE)
 
@@ -14,7 +16,7 @@ An inspection robot that patrols a factory, checks every machine it reaches, and
 
 - **10 of 10 machines inspected** on every patrol in Gazebo, on maps up to 20x20 cells
 - **2% false alarms** on honest machines, down from 46% before the robot voted over a whole visit
-- **All four attacks on the robot itself caught** within 5 to 15 seconds, and the robot stops within a tenth of a second of the alarm
+- **All four attacks on the robot itself caught**, 5 to 15 seconds into the attack in live runs, and the robot stops within a tenth of a second of the alarm
 - **100% of camera noise and looped feeds detected**, and 97% of cases where one machine poses as another
 - **Routes within 2% of the best possible trip** on every map
 
@@ -28,10 +30,10 @@ Inspection robots trust what they read. If someone alters a sensor value, loops 
 
 | Part | What it does |
 |---|---|
-| **Inspect** | Detectors for sensor readings and camera images, trained on clean data only, then tested against logged, repeatable tampering |
-| **Navigate** | Six route planners compared on the same maps: search, tabular RL and deep RL |
-| **Patrol** | A C++ planner (A* and Held-Karp) sends a TurtleBot3 through Nav2, with AMCL for position and an EKF that fuses wheel speed and gyro |
-| **Monitor** | A C++ node compares the wheels and gyro with the commanded speed and raises the alarm when the difference stays |
+| **Inspect** (Project A) | Detectors for sensor readings and camera images, trained on clean data only, then tested against logged, repeatable tampering |
+| **Navigate** (Project B) | Six route planners compared on the same maps: search, tabular RL and deep RL |
+| **Patrol** (Project C) | A C++ planner (A* and Held-Karp) sends a TurtleBot3 through Nav2, with AMCL for position and an EKF that fuses wheel speed and gyro |
+| **Monitor** (Project C) | A C++ node compares the wheels and gyro with the commanded speed and raises the alarm when the difference stays |
 
 ![One honest visit and eleven faked ones, judged by the detectors](media/project_a_detectors.gif)
 
@@ -99,7 +101,7 @@ replaces the earlier results.
 - **Simulator:** the robot, the patrols and the attacks on it run in Gazebo Harmonic. The monitor's alarm limits come from there, so a physical robot needs its own clean recordings first.
 - **Stand-in data:** the machines in Gazebo are coloured boxes. Held-out test data takes the place of the robot's camera and machine sensors.
 - **What gets through:** small stickers (40% detected), frozen machine sensors (1 to 2%) and slow drifts on a machine. Faking the wheels and the speed commands together would also go unnoticed, and frozen wheels on a long straight took up to 48 s to detect.
-- **Dataset:** the sensor table and the pictures come from a coursework dataset of my MSc in Robotics. Its "machines" are fantasy creatures: an orc stands in for a CNC machine, a halfling for a PLC. `core/schema.py` translates every name once, where the data enters. The factory is a story around it. The data problems, the attacks and the results are real.
+- **Dataset:** the sensor table and the pictures come from a coursework dataset of my MSc in Robotics. Its "machines" are fantasy creatures: an orc stands in for a CNC machine, a halfling for a PLC. `core/schema.py` translates every name once, where the data enters. The factory setting is fictional, and all attacks are injected in software.
 - **Folder name:** inside the container, `dataset/` also appears as a read-only folder named `DATA`, which is the name the code looks for.
 
 ## Built with
