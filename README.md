@@ -4,7 +4,7 @@ An inspection robot that patrols a factory, checks every machine it reaches, and
 
 Built by Piyush Mishra. Building robots? [Message me on LinkedIn](https://www.linkedin.com/in/pkm29).
 
-![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-14452F) ![Nav2](https://img.shields.io/badge/Nav2-Gazebo_Harmonic-14452F) ![C++17](https://img.shields.io/badge/C%2B%2B-17-B5482A) ![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-B5482A) [![MIT licence](https://img.shields.io/badge/licence-MIT-E9C46A)](LICENSE)
+[![CI](https://github.com/peeyushkumarmisra/autonomous-navigation-security/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/peeyushkumarmisra/autonomous-navigation-security/actions/workflows/ci.yml) ![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-14452F) ![Nav2](https://img.shields.io/badge/Nav2-Gazebo_Harmonic-14452F) ![C++17](https://img.shields.io/badge/C%2B%2B-17-B5482A) ![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-B5482A) [![MIT licence](https://img.shields.io/badge/licence-MIT-E9C46A)](LICENSE)
 
 ![The robot visits ten machines in Gazebo and judges each one](media/project_c_patrol.gif)
 

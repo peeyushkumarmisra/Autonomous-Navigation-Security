@@ -1,0 +1,91 @@
+# ci.yml: on every push, GitHub checks formatting, runs the Python tests and builds the ROS 2 nodes.
+# --- Baseline ---
+name: CI # :ST:
+
+# pushes that only change Markdown (README, notes, logs) skip CI
+on: # :ST:
+    push: # :ST:
+        branches: ["**"] # :ST:
+        paths-ignore: ["**.md"] # :ST:
+    pull_request: # :ST:
+        paths-ignore: ["**.md"] # :ST:
+    # adds a "Run workflow" button in the Actions tab, for a manual run
+    workflow_dispatch: # :ST:
+
+# read-only access to the code is all CI needs
+permissions: # :ST:
+    contents: read # :ST:
+
+# a newer push cancels the older run that is still going
+concurrency: # :ST:
+    group: ci-${{ github.ref }} # :ST:
+    cancel-in-progress: true # :ST:
+
+jobs: # :ST:
+    # the same checks as the local commit hook, on every file
+    lint: # :ST:
+        name: Lint and format # :ST:
+        runs-on: ubuntu-24.04 # :ST:
+        timeout-minutes: 10 # :ST:
+        steps: # :ST:
+            -   uses: actions/checkout@v7 # :ST:
+            -   uses: actions/setup-python@v7 # :ST:
+                with: # :ST:
+                    python-version: "3.12" # :ST:
+            # installs the pre-commit version pinned in requirements.txt
+            -   run: pip install "$(grep -oE '^pre-commit==[^ ]+' requirements.txt)" # :ST:
+            -   run: pre-commit run --all-files --show-diff-on-failure # :ST:
+
+# --- Project additions ---
+    # detectors, route planners, dashboard and showcase, on Python 3.12
+    python: # :SP:
+        name: Python tests # :SP:
+        runs-on: ubuntu-24.04 # :SP:
+        timeout-minutes: 30 # :SP:
+        env: # :SP:
+            MPLBACKEND: Agg # :SP:
+        steps: # :SP:
+            -   uses: actions/checkout@v7 # :SP:
+            -   uses: actions/setup-python@v7 # :SP:
+                with: # :SP:
+                    python-version: "3.12" # :SP:
+                    cache: pip # :SP:
+            # same pins as the dev container, with the CPU build of PyTorch: GitHub has no GPU
+            -   name: Install the pinned Python packages # :SP:
+                run: |
+                    sed 's#whl/cu126#whl/cpu#; s/+cu126/+cpu/' requirements.txt > /tmp/requirements-cpu.txt
+                    pip install -r /tmp/requirements-cpu.txt
+            # the coursework dataset isn't in the repository, so the tests that read it are skipped
+            -   name: Run the tests # :SP:
+                run: pytest -m "not gpu" -ra -W ignore::DeprecationWarning # :SP:
+
+    # the C++ planner, trickster and monitor nodes, with their GTest tests
+    ros: # :SP:
+        name: ROS 2 build and tests # :SP:
+        runs-on: ubuntu-24.04 # :SP:
+        container: ros:jazzy-ros-base-noble # :SP:
+        timeout-minutes: 45 # :SP:
+        defaults: # :SP:
+            run: # :SP:
+                shell: bash # :SP:
+        env: # :SP:
+            DEBIAN_FRONTEND: noninteractive # :SP:
+        steps: # :SP:
+            -   uses: actions/checkout@v7 # :SP:
+            # only what the build and the tests need; Gazebo and RViz aren't started here
+            -   name: Install the ROS 2 dependencies # :SP:
+                run: |
+                    apt-get update -qq
+                    rosdep update --rosdistro jazzy
+                    rosdep install --from-paths src --ignore-src -y --rosdistro jazzy \
+                        -t buildtool -t build -t build_export -t test
+            -   name: Build # :SP:
+                run: |
+                    source /opt/ros/jazzy/setup.bash
+                    colcon build --base-paths src --event-handlers console_cohesion+
+            -   name: Run the C++ tests # :SP:
+                run: |
+                    source /opt/ros/jazzy/setup.bash
+                    source install/setup.bash
+                    colcon test --base-paths src --packages-select patrol_drive
+                    colcon test-result --verbose
