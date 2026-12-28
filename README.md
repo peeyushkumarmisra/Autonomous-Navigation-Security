@@ -12,6 +12,14 @@ Built by Piyush Mishra. Building robots? [Message me on LinkedIn](https://www.li
 
 **[All results and films](docs/RESULTS.md)** · [Architecture](docs/ARCHITECTURE.md) · [Design decisions](docs/decisions)
 
+## The tripwire
+
+A C++ monitor compares the wheels and the gyro with the motion the robot was told to make. When they stop agreeing, the robot stops.
+
+[![Tripwire 4 of 5. AI proposes, physics checks, robot acts, sensors report. This project asks: Are my own wheels and gyro honest?](media/tripwire.png)](https://github.com/peeyushkumarmisra)
+
+One of five projects that guard the same loop: [Packing](https://github.com/peeyushkumarmisra/Physics-Aware-VLM-Packing) · [VLA](https://github.com/peeyushkumarmisra/VLA-Visual-Haptics) · [Ten controllers](https://github.com/peeyushkumarmisra/Fault-Tolerant-Controllers-Broken-Elbow) · **Navigation** · [Dissertation](https://github.com/peeyushkumarmisra/Physics-Informed-Manipulator-IDS)
+
 ## Results
 
 - **10 of 10 machines inspected** on every patrol in Gazebo, on maps up to 20x20 cells
